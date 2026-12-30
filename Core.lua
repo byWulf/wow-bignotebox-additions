@@ -2,6 +2,9 @@
 --   Coins.lua       {money:12g45s} -> colored numbers with the game's coins
 --   Checkboxes.lua  [ ] and [x] at the start of a line -> clickable boxes
 --   TaskSync.lua    a task in BigNoteBox for every typed checkbox
+--   Conditions.lua  {if:quest:123} behind a checkbox -> it ticks by itself
+--   Badge.lua       number of open checkboxes on minimized stickies and in the
+--                   file view
 --   Tables.lua      table lines -> an empty space in the text, and a real
 --                   table of frames placed over it
 --

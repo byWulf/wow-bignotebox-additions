@@ -1,16 +1,19 @@
 ## Interface: 16001
 ## Title: BigNoteBox Additions
-## Notes: Extends BigNoteBox's rich notes: real tables, clickable checkboxes, and colored gold, silver and copper amounts.
-## Notes-deDE: Erweitert die formatierten Notizen von BigNoteBox: echte Tabellen, anklickbare Checkboxen und farbige Gold-, Silber- und Kupferbeträge.
+## Notes: Extends BigNoteBox's rich notes: real tables, clickable checkboxes that can tick themselves, and colored gold, silver and copper amounts.
+## Notes-deDE: Erweitert die formatierten Notizen von BigNoteBox: echte Tabellen, anklickbare Checkboxen, die sich auch selbst abhaken, und farbige Gold-, Silber- und Kupferbeträge.
 ## Author: byWulf
 ## Version: @project-version@
 ## X-License: MIT
 ## X-Curse-Project-ID: 1905437
 ## Dependencies: BigNoteBox
+## SavedVariables: BigNoteBoxAdditionsDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_02
 
 Core.lua
 Coins.lua
 Checkboxes.lua
 TaskSync.lua
+Conditions.lua
 Tables.lua
+Badge.lua

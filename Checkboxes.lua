@@ -5,6 +5,8 @@
 --                                        keeps a task in BigNoteBox for each
 --   {link*cntask:<noteID>:<taskID>*[ ]}  tied to a task of BigNoteBox, written
 --                                        by other addons
+-- "{if:...}" right behind either one ticks it by itself (Conditions.lua) and is
+-- not shown.
 
 local ADDON, ns = ...
 local AM = ns.AM
@@ -22,7 +24,7 @@ end
 --------------------------------------------------------------------------------
 -- Typed ones
 --------------------------------------------------------------------------------
--- Calls fn(number, mark, dash, label, indented) for every checkbox; what it
+-- Calls fn(number, mark, dash, label, indented, condition) for every checkbox; what it
 -- returns replaces the dash and the box
 local function EachCheckbox(text, fn)
     if not text:find("%[[ xX]%]") then return text end
@@ -35,16 +37,17 @@ local function EachCheckbox(text, fn)
         local isBox = false
         if sep == "||" or sep == "¦" then
             local label = rest
-            rest = rest:gsub("(" .. sep .. "%s*)%[([ xX])%]", function(before, mark)
+            rest = rest:gsub("(" .. sep .. "%s*)%[([ xX])%]()", function(before, mark, pos)
                 n = n + 1
-                return before .. fn(n, mark, "", label, false)
+                return before .. fn(n, mark, "", label, false, label:match("^%s*{if:([^{}]*)}", pos))
             end)
         else
             local dash = rest:match("^[%-%*]%s+") or rest:match("^•%s*") or ""
             local mark, after = rest:sub(#dash + 1):match("^%[([ xX])%](.*)$")
             if mark and (after == "" or after:find("^[%s{]")) then
                 n = n + 1
-                rest = fn(n, mark, dash, after, below and start:find("^%s%s") ~= nil) .. after
+                rest = fn(n, mark, dash, after, below and start:find("^%s%s") ~= nil,
+                    after:match("^%s*{if:([^{}]*)}")) .. after
                 isBox = true
             end
         end
@@ -83,11 +86,14 @@ local function PlainLabel(label)
     return label:match("^%s*(.-)%s*$")
 end
 
--- -> { { label, done, indented }, ... } in the order of the text
+-- -> { { label, done, indented, condition }, ... } in the order of the text
 function ns.ReadCheckboxes(text)
     local boxes = {}
-    EachCheckbox((ns.ProtectCode(text)), function(n, mark, _, label, indented)
-        boxes[n] = { label = PlainLabel(label:gsub("@@BNBCODE%d+@@", "")), done = mark ~= " ", indented = indented }
+    EachCheckbox((ns.ProtectCode(text)), function(n, mark, _, label, indented, condition)
+        boxes[n] = {
+            label = PlainLabel(label:gsub("@@BNBCODE%d+@@", "")), done = mark ~= " ",
+            indented = indented, condition = condition,
+        }
         return ""
     end)
     return boxes
@@ -150,6 +156,14 @@ function ns.HandleCheckboxes(frame, textFrame)
         -- A frame later: the text must not be replaced while its click runs
         if noteID then C_Timer.After(0, function() Toggle(noteID, tonumber(number)) end) end
     end)
+    -- What an automatic box waits for
+    frame:HookScript("OnHyperlinkEnter", function(self, link)
+        if type(link) ~= "string" or not ns.ShowConditionTooltip then return end
+        local number = link:match("^bnbacheck:(%d+)$")
+        local noteID, taskID = link:match("^cntask:([^:]+):(.+)$")
+        if number then noteID = NoteOf(textFrame or frame) end
+        if noteID then ns.ShowConditionTooltip(self, noteID, taskID or tonumber(number)) end
+    end)
 end
 
 --------------------------------------------------------------------------------
@@ -194,5 +208,5 @@ function ns.RenderCheckboxes(text, size)
             return Box("cntask:" .. noteID .. ":" .. taskID, not task or task.completed, size)
         end)
     end
-    return text
+    return (text:gsub("%s?{if:[^{}]*}", ""))
 end

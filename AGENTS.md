@@ -6,14 +6,16 @@ All documentation in this repository (README, AGENTS.md, code comments, commit m
 
 ## Project
 
-WoW addon `BigNoteBoxAdditions` ("BigNoteBox Additions"): extends the rich notes of BigNoteBox. WoW Forever only (interface `16001`), requires `BigNoteBox`, no SavedVariables of its own. Every extension is a file of its own; fixes for bugs of BigNoteBox itself do not belong here.
+WoW addon `BigNoteBoxAdditions` ("BigNoteBox Additions"): extends the rich notes of BigNoteBox. WoW Forever only (interface `16001`), requires `BigNoteBox`. `BigNoteBoxAdditionsDB` only remembers per character when bosses and NPCs were defeated. Every extension is a file of its own; fixes for bugs of BigNoteBox itself do not belong here.
 
 - `Core.lua`: wraps `BigNoteBox.AdvancedMode.ToHTML`, which turns a note's text into html, and runs the text extensions. Leaves `{code}` text alone.
 - `Coins.lua`: `{money:12g45s6c}` and `{money:12.45}` to colored numbers with coin icons.
 - `Checkboxes.lua`: typed `[ ]` / `[x]` (links `bnbacheck:<number>`; a click changes the note's text) and task checkboxes `{link*cntask:<noteID>:<taskID>*[ ]}`, which other addons can write into a note.
 - `TaskSync.lua`: keeps one BigNoteBox task per typed checkbox. `note.additionsBoxes` stores the boxes as last synced; whichever side changed since then wins.
+- `Conditions.lua`: `{if:quest:123 or item:5:20}` behind a checkbox ticks and unticks it. A check returns true, false or nil (cannot be told, leave the box). Kills are events: they only tick, and only if newer than the task's last reset. `/bnbadditions` lists IDs.
+- `Badge.lua`: bubble with the number of open checkboxes on minimized stickies and the file view's tiles. Wraps `BNB.StackRaise` so that the bubbles lie over all minimized stickies, but under open stickies and windows in front of them.
 - `Tables.lua`: Markdown tables, or lines like `¦ a ¦ b ¦`. The text gets an empty image as a placeholder, and a table of frames is placed over it; each cell is a BigNoteBox render frame.
-- `Media/`: checkbox and placeholder textures
+- `Media/`: checkbox, bubble and placeholder textures
 
 BigNoteBox has no official extension API, so this uses internal functions (built for 2.2.0). BigNoteBox is GPLv3; never copy code from it.
 
