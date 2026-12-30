@@ -10,7 +10,8 @@
 --   equipped:ITEM@Set      item worn
 --   enchant:SLOT:ID@Set    permanent enchant on the item in that slot; without
 --                          SLOT: on any item
---   item:ITEM:COUNT        in the bags; owned:ITEM:COUNT counts the bank too
+--   item:ITEM:COUNT        in the bags; owned:ITEM:COUNT counts the bank too;
+--   charges:ITEM:COUNT     in the bags, adding up the charges left on each item
 --   rep:FACTION:STANDING:POINTS   at least this far
 --   char:NAME              only looked at on this character
 -- A value with spaces needs quotes: @"My Set". ="text" at the end names a
@@ -31,7 +32,7 @@ local L = {
     TITLE = "Ticks by itself", OR = "or", AND = "and", NOT = "not",
     quest = "Quest done: %s", kill = "Killed: %s", boss = "Boss defeated: %s", equipped = "Worn: %s",
     equippedSet = "In gear set \"%s\": %s", enchant = "Enchant: %s", enchantSet = "Enchant in gear set \"%s\": %s",
-    item = "In your bags: %s", owned = "In your bags or bank: %s", rep = "%s: %s", char = "Only on %s",
+    item = "In your bags: %s", charges = "Charges in your bags: %s", owned = "In your bags or bank: %s", rep = "%s: %s", char = "Only on %s",
     BAD = "This condition cannot be read: %s", UNKNOWN = "cannot be checked right now",
     ENCHANTS = "Enchants on your gear:", SETS = "Gear sets:", BOSSES = "Defeated bosses:", NONE = "none",
 }
@@ -40,7 +41,7 @@ if GetLocale() == "deDE" then
         TITLE = "Hakt sich selbst ab", OR = "oder", AND = "und", NOT = "nicht",
         quest = "Quest erledigt: %s", kill = "Getötet: %s", boss = "Boss besiegt: %s", equipped = "Angelegt: %s",
         equippedSet = "Im Set „%s“: %s", enchant = "Verzauberung: %s", enchantSet = "Verzauberung im Set „%s“: %s",
-        item = "In den Taschen: %s", owned = "In Taschen oder Bank: %s", rep = "%s: %s", char = "Nur auf %s",
+        item = "In den Taschen: %s", charges = "Aufladungen in den Taschen: %s", owned = "In Taschen oder Bank: %s", rep = "%s: %s", char = "Nur auf %s",
         BAD = "Diese Bedingung ist nicht lesbar: %s", UNKNOWN = "gerade nicht prüfbar",
         ENCHANTS = "Verzauberungen auf deiner Ausrüstung:", SETS = "Ausrüstungssets:", BOSSES = "Besiegte Bosse:", NONE = "keine",
     }
@@ -148,6 +149,15 @@ local function LatestKill(atom, find, since)
     return nil
 end
 
+-- Of all items of an item, owned or charges condition together
+local function CountItems(atom)
+    local n = 0
+    for _, id in ipairs(atom.ids) do
+        n = n + (C_Item.GetItemCount(id, atom.kind == "owned", atom.kind == "charges") or 0)
+    end
+    return n
+end
+
 local CHECK = {
     quest = function(atom)
         return AnyID(atom, C_QuestLog.IsQuestFlaggedCompleted)
@@ -198,11 +208,7 @@ local CHECK = {
         end
         return result
     end,
-    item = function(atom)
-        local n = 0
-        for _, id in ipairs(atom.ids) do n = n + (C_Item.GetItemCount(id, atom.kind == "owned") or 0) end
-        return n >= atom.count
-    end,
+    item = function(atom) return CountItems(atom) >= atom.count end,
     rep = function(atom)
         for _, id in ipairs(atom.ids) do
             local data = C_Reputation.GetFactionDataByID(id)
@@ -215,7 +221,7 @@ local CHECK = {
     end,
     char = function() return true end,   -- see Evaluate
 }
-CHECK.owned = CHECK.item
+CHECK.owned, CHECK.charges = CHECK.item, CHECK.item
 
 --------------------------------------------------------------------------------
 -- Reading a condition
@@ -278,7 +284,7 @@ local function ReadAtom(token)
     if kind == "enchant" then
         atom.slots = ALL_SLOTS
         if #parts == 2 then atom.slots = SLOTS[table.remove(parts, 1):lower()] or error("slot") end
-    elseif kind == "item" or kind == "owned" then
+    elseif kind == "item" or kind == "owned" or kind == "charges" then
         max, atom.count = 2, ReadNumber(parts[2], 1)
     elseif kind == "rep" then
         max = 3
@@ -611,10 +617,8 @@ local function Describe(atom)
     elseif not what then
         what = Names(atom, ItemName)
     end
-    if kind == "item" or kind == "owned" then
-        local n = 0
-        for _, id in ipairs(atom.ids) do n = n + (C_Item.GetItemCount(id, kind == "owned") or 0) end
-        if atom.count > 1 then what = ("%s (%d/%d)"):format(what, n, atom.count) end
+    if atom.count and atom.count > 1 then
+        what = ("%s (%d/%d)"):format(what, CountItems(atom), atom.count)
     end
     if atom.set then return L[kind .. "Set"]:format(atom.set, what) end
     return L[kind]:format(what)

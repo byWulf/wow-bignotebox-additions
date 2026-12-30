@@ -57,6 +57,7 @@ Write a condition right behind the box. It is not shown in the note; hover over 
 | `enchant:hands:846` | the item in this slot has this permanent enchant; without a slot any item counts |
 | `item:2589:20` | at least 20 of the item are in your bags (without a number: 1) |
 | `owned:2589:20` | the same, bank included |
+| `charges:20750:15` | the items in your bags have at least 15 charges left in total, e.g. three full wizard oils |
 | `rep:69:exalted:999` | the reputation is at least this standing and, optionally, this many points into it |
 | `char:Name` | only check the box on this character |
 
